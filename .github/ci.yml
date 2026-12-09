@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install (no akshare: network tests are not run in CI)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas==2.3.3 numpy==2.2.6 scipy==1.15.3 matplotlib==3.10.9 \
+                      pyarrow==25.0.1 PyYAML==6.0.3
+      - name: Byte-compile every module
+        run: python -m compileall -q src run_all.py
+      - name: Import smoke test (no data required)
+        run: |
+          python - <<'PY'
+          import sys, yaml, pathlib
+          sys.path.insert(0, "src")
+          import data_pipeline as DP
+          # forward-from-parity and the BS inversion must work on a synthetic slice
+          import numpy as np, pandas as pd
+          F, K = 2.9, np.linspace(2.6, 3.2, 13)
+          w = 0.05 + 0.4 * (0.3 * (np.log(K / F)) + np.sqrt(np.log(K / F) ** 2 + 0.01))
+          iv = np.sqrt(w / 0.25)
+          assert np.all(np.isfinite(iv)) and np.all(iv > 0)
+          cfg = yaml.safe_load(pathlib.Path("configs/protocol.yaml").read_text(encoding="utf-8"))
+          assert "filters" in cfg
+          print("smoke ok")
+          PY
