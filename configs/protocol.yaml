@@ -1,0 +1,160 @@
+# =============================================================================
+# 研究边界与协议 (Research boundary & protocol)
+# 本文件在任何估计之前锁死。所有正文数字都由本文件驱动。
+# 修改任一数值 => 已归档 results/ 表失效，必须同步 CHANGELOG.md 的 §Protocol changes 小节。
+# =============================================================================
+
+project:
+  name: "SVI 复现：Gatheral-Jacquier (2013) 无套利 SVI 曲面"
+  theory_paper: "《Arbitrage-free SVI volatility surfaces》.pdf"
+  theory_authors: "Gatheral, Jacquier"
+  theory_version: "arXiv:1204.0646v4 (21 Mar 2013)"
+  applied_paper: "20230725-华泰期货-波动率曲面拟合系列报告（一）"
+  applied_authors: "华泰期货研究院 量化组"
+  timezone: "Asia/Shanghai"
+  random_seed: 20261208
+
+# -----------------------------------------------------------------------------
+# 资产与数据口径（单一标的锁定；加第二个标的是另一项研究，不是稳健性开关）
+# -----------------------------------------------------------------------------
+asset:
+  name: "上证50ETF期权"
+  underlying: "510050.SH"
+  option_root: "510050"
+  exchange: "上海证券交易所"
+  contract_multiplier: 10000
+  exercise: "European"
+  listing_start: "2015-02-09"
+
+data_sources:
+  chain_universe: "akshare.option_risk_indicator_sse(date)"
+  price_history: "akshare.option_sse_daily_sina(security_id)"
+  underlying: "akshare.fund_etf_hist_sina(sh510050)"
+  contract_reference: "akshare.option_current_day_sse()"
+  has_bid_ask: false
+  has_day_open: true
+
+# -----------------------------------------------------------------------------
+# 窗口划分
+# 论文数值锚点（SPX, 2011-09-15, 14 个到期）无法由免费历史源取得，
+# 诚实声明、不伪造。改为：
+#   anchor : 50ETF 期权上市最初两年 —— 最接近论文单标的指数期权设定
+#   oos    : 此后全部，含 2024-2026 新 regime
+# 划分只按日历日期，不按结果挑选。
+# -----------------------------------------------------------------------------
+windows:
+  anchor: {start: "2016-01-04", end: "2017-12-29"}
+  oos:    {start: "2018-01-02", end: "2026-12-07"}
+  regimes:
+    calm_2018_2019:      {start: "2018-01-02", end: "2019-12-31"}
+    covid_2020:          {start: "2020-01-01", end: "2020-12-31"}
+    expansion_2021_2023: {start: "2021-01-01", end: "2023-12-31"}
+    recent_2024_2026:    {start: "2024-01-01", end: "2026-12-07"}
+
+# -----------------------------------------------------------------------------
+# 硬清洗规则（事前可知原则）
+# -----------------------------------------------------------------------------
+filters:
+  min_tau_days: 7
+  max_tau_days: 400
+  max_abs_k: 2.0
+  fit_abs_k: 0.5
+  min_volume: 0
+  min_points: 8
+  otm_only: true
+  max_w_ratio: 4.0
+  parity_min_pairs: 6
+  discount_bounds: [0.2, 1.5]
+
+# -----------------------------------------------------------------------------
+# 校准协议
+# -----------------------------------------------------------------------------
+calibration:
+  primary_model: "raw_svi"
+  objective: "iv"
+  weighting: "vega"
+  arbitrage_aware: true
+  calendar_penalty: 1000.0
+  butterfly_penalty: 0.0
+  initial_guess: "moment"
+  bounds:
+    a: [-0.5, 1.0]
+    b: [0.000001, 2.0]
+    rho: [-0.999, 0.999]
+    m: [-1.5, 1.5]
+    sigma: [0.001, 3.0]
+
+calibration_sensitivity:
+  objectives: ["iv", "price"]
+  weightings: ["equal", "vega"]
+  initial_guesses: ["moment", "grid", "de"]
+  butterfly_penalty: [0.0, 100.0, 1000.0]
+  models: ["raw_svi", "quasi_explicit_svi"]
+
+# -----------------------------------------------------------------------------
+# 应用层：曲面残差相对价值 + 无套利纠偏
+# 论文的应用落脚点是做市商定价与"避免严格套利"，不是择时。应用层因此定义为
+#   signal = IV_market - IV_SVI(k)     曲面残差
+#   trade  = 买低残差 / 卖高残差，Delta 对冲，次日开盘执行
+# 该设定直接检验论文主张：SVI 曲面给出公允价值、偏离可被纠偏。
+# -----------------------------------------------------------------------------
+application:
+  signal: "surface_residual"
+  formation: "close_of_day_d"
+  execution: "open_of_day_d_plus_1"
+  holding_days: [1, 5, 10]
+  n_quintiles: 5
+  delta_hedge: true
+  hedge_instrument: "510050"
+  rebalance: "daily"
+  entry_filters:
+    max_abs_k: 0.5
+    min_volume_20d: 100
+
+# -----------------------------------------------------------------------------
+# 执行摩擦阶梯：每层只加一个摩擦，归因可精确相加
+# -----------------------------------------------------------------------------
+frictions:
+  ladder:
+    - {id: L0, include_spread: false, include_fees: false, include_lot: false, include_capacity: false, include_margin: false}
+    - {id: L1, include_spread: false, include_fees: true,  include_lot: false, include_capacity: false, include_margin: false}
+    - {id: L2, include_spread: true,  spread_mult: 1.0, include_fees: true, include_lot: false, include_capacity: false, include_margin: false}
+    - {id: L3, include_spread: true,  spread_mult: 1.0, include_fees: true, include_lot: true,  include_capacity: false, include_margin: false}
+    - {id: L4, include_spread: true,  spread_mult: 1.0, include_fees: true, include_lot: true,  include_capacity: true,  include_margin: false}
+    - {id: L5, include_spread: true,  spread_mult: 1.0, include_fees: true, include_lot: true,  include_capacity: true,  include_margin: true}
+  ladder_names:
+    L0: "理论：SVI 公允价成交，零摩擦"
+    L1: "+ 交易所经手费/结算费/佣金"
+    L2: "+ 买卖价差（有效半价差 1x，模型假设）"
+    L3: "+ 整数张与最小变动价位取整"
+    L4: "+ 成交量容量约束（参与率 10%）"
+    L5: "+ 保证金与资金预算约束"
+  costs:
+    exchange_fee_per_contract: 1.6
+    settlement_fee_per_contract: 0.3
+    commission_per_contract: 2.0
+    min_commission: 5.0
+    effective_half_spread_bps_of_premium: 25.0
+    effective_half_spread_ticks: 1.0
+    tick_size: 0.0001
+  capital:
+    initial_cash: 1000000.0
+    max_premium_at_risk: 0.5
+  capacity:
+    max_participation: 0.10
+
+# -----------------------------------------------------------------------------
+# 统计协议
+# -----------------------------------------------------------------------------
+statistics:
+  hac: "newey_west"
+  hac_max_lags: 12
+  alpha: 0.05
+  multi_test: "bh"
+  also_report: ["holm"]
+  bootstrap_reps: 2000
+  bootstrap_block_days: 20
+
+reproducibility:
+  float_tolerance: 1.0e-10
+  price_fill: "drop"
