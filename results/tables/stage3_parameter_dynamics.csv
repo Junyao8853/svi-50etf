@@ -1,0 +1,30 @@
+﻿metric,value,unit,note
+n_slices,9432.0,片,校准成功切片
+k_span_median,0.27,Δk,单切片报价覆盖的 |k| 宽度中位数
+k_span_p95,0.435,Δk,95 分位覆盖宽度
+halfspan_median,0.164,|k|,"单边覆盖宽度中位数（max(|k_min|,|k_max|)，勿与 Δk 混用）"
+rmse_median_bp,14.7,bp,IV 拟合 RMSE 中位数
+converged_rate,0.9042,比例,优化器收敛率
+rho_median,0.0446,-,全样本 ρ 中位数
+rho_share_negative,0.4696,比例,ρ<0 切片占比
+rel_se_rho_median,2.022,倍,ρ 相对标准误中位数（>1 即不可辨识）
+rel_se_m_median,3.601,倍,m 相对标准误中位数
+cond_jtj_median,2971896813.8404536,-,JᵀJ 条件数中位数
+rho_ar1_phi,0.6843,-,日度 ρ 中位数的 AR(1) 系数
+rho_half_life_days,1.8,交易日,AR(1) 隐含均值回复半衰期
+b_median,0.0747,-,b 中位数（4.1% 的切片贴在下界 1e-6）
+b_at_lower_bound_share,0.0409,比例,b 恰在 1e-6 下界的切片占比（图3c 的底部横带）
+lee_bound,2.0,-,Lee 斜率上界 b(1+|ρ|)≤2（论文 Remark 4.3）
+lee_psi_median,0.0974,-,b(1+|ρ|) 中位数，约为界的 1/21
+b_on_invT_slope,-0.00141,b per 1/year,b 对 1/T 的 OLS 斜率
+b_on_invT_r2,0.011,-,b ~ 1/T 的 R²
+atm_skew_loglog_slope,,-,log|ATM 偏斜| 对 log T 的斜率（理论 ≈ -0.5；本项目 ATM 偏斜中位数近 0）
+atm_var_on_T_slope,0.0392,w per year,ATM 总方差对 T 的斜率（≈ATM 方差），截距 -0.00012
+atm_var_on_T_r2,0.6396,-,ATM 总方差 ~ T 的 R²
+butterfly_viol_inrange,0.0329,比例,蝶式违规（报价区 ±5%）
+butterfly_viol_check,0.286,比例,蝶式违规（|k|≤1，翼部外推）
+butterfly_viol_wide,0.3074,比例,蝶式违规（|k|≤3，翼部外推）
+calendar_viol_inrange,0.0019,比例,日历违规（相邻到期报价重叠区）
+calendar_viol_k1,0.6878,比例,日历违规（|k|≤1）
+calendar_viol_k3,0.7123,比例,日历违规（|k|≤3）
+lee_violation_rate,0.0029,比例,翼部斜率界 b(1+|ρ|)>2 的切片占比（论文 Remark 4.3）

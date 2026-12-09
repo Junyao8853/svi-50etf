@@ -1,0 +1,5 @@
+﻿endpoint,history,source,has_bid_ask,fields,note,verdict,row_count
+option_risk_indicator_sse(date),2016-01-04 起逐日,SSE 每日风险指标,False,"TRADE_DATE,SECURITY_ID,CONTRACT_ID,CONTRACT_SYMBOL,DELTA_VALUE,THETA_VALUE,GAMMA_VALUE,VEGA_VALUE,RHO_VALUE,IMPLC_VOLATLTY",,无买卖盘字段,104.0
+option_sse_daily_sina(symbol),合约全生命周期,Sina 逐合约日线,False,"日期,开盘,最高,最低,收盘,成交量",,无买卖盘字段,116.0
+option_current_day_sse(),仅当日,SSE 当日合约表,False,"合约编码,合约交易代码,合约简称,标的券名称及代码,类型,行权价,合约单位,期权行权日,行权交收日,到期日,开始日期",,无买卖盘字段,764.0
+option_sse_spot_price_sina(symbol),仅当前快照,Sina 实时 CON_OP 行情,True,"买量,买价,最新价,卖价,卖量,持仓量,涨幅,行权价,昨收价",无 date 参数；实测返回单行长表（字段/值）,有盘口，但只有实时，无法回溯历史,

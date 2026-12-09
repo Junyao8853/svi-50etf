@@ -1,0 +1,9 @@
+step,quotes,note,pct_of_raw,retention_vs_prev
+0_raw_exchange_rows,848600,all SSE option rows across all underlying roots,100.0,
+1_scope_lock_single_underlying,332074,keep root=510050 only; other SSE underlyings excluded by protocol,39.132,39.132
+2_has_traded_price,331139,935 listed-but-not-traded rows; 0 rows from 0 contract(s) with no price file at all,39.022,99.718
+3_after_positive_close,331139,close > 0; drops 0 zero/negative closes,39.022,100.0
+4_after_maturity_window,313410,7d <= tau <= 400d,36.933,94.646
+5_after_outer_wing_cut,313410,|k| <= 2.0 (median-strike proxy),36.933,100.0
+6_after_slice_construction,155618,"9,889 eligible (day, expiry) slices, OTM-only, parity forward",18.338,49.653
+7_after_fit_window,155618,|k| <= 0.5 (calibration window),18.338,100.0

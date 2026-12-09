@@ -1,0 +1,4 @@
+﻿role,trade_date,rule,n_expiries,n_points,rmse_median_bp,atm_iv_median
+高波动日,2024-10-08,ATM IV 中位数全样本最高（4 到期）,4,80,89.6,0.5073
+平静日,2023-10-30,2023 年内 RMSE 中位数最低（4 到期）,4,52,4.7,0.1589
+锚点日,2017-07-17,anchor 窗口 4 到期日中 RMSE 最接近 anchor 中位数,4,42,19.4,0.1789
